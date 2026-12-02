@@ -85,7 +85,7 @@ jobs:
             --parameters 'commands=[
               "set -e",
               "sudo docker pull ghcr.io/hariharan356/insurance-bedrock-agent:latest",
-              "LANGSMITH_API_KEY=$(aws ssm get-parameter --name /insurance-agent/langsmith-api-key --with-decryption --query Parameter.Value --output text)",
+              "export LANGSMITH_API_KEY=$(aws ssm get-parameter --name /insurance-agent/langsmith-api-key --with-decryption --query Parameter.Value --output text)",
               "test -n \"$LANGSMITH_API_KEY\"",
               "sudo docker stop insurance-bedrock-agent || true",
               "sudo docker rm insurance-bedrock-agent || true",
