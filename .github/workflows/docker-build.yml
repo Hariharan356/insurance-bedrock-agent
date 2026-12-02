@@ -12,7 +12,33 @@ permissions:
   packages: write
 
 jobs:
+
+  # 1. UNIT TESTING
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run Unit Tests
+        run: |
+          python -m pytest tests/ -v
+
+  # 2. BUILD AND PUSH DOCKER IMAGE
   build:
+    needs: test
     runs-on: ubuntu-latest
 
     steps:
@@ -36,6 +62,7 @@ jobs:
           push: true
           tags: ghcr.io/hariharan356/insurance-bedrock-agent:latest
 
+  # 3. DEPLOY TO EC2
   deploy:
     needs: build
     runs-on: ubuntu-latest

@@ -6,17 +6,12 @@ from insurance_agent import app as insurance_graph
 
 st.set_page_config(
     page_title="Insurance Claim Assistant",
-    page_icon="🛡️",
+    page_icon="🧑‍💻",
     layout="wide"
 )
 
-st.title("🛡️ Insurance Claim Assistant")
+st.title("🧑‍💻 Insurance Claim Assistant")
 st.caption("AI-powered Vehicle Insurance Policy and Claim Analysis")
-
-st.info(
-    "This demo uses AWS Bedrock Claude Haiku, Titan Embeddings, "
-    "ChromaDB, LangGraph and LangSmith."
-)
 
 st.header("Claim Details")
 
