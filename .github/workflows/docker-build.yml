@@ -83,15 +83,7 @@ jobs:
             --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
-              "set -e",
-              "sudo docker pull ghcr.io/hariharan356/insurance-bedrock-agent:latest",
-              "export LANGSMITH_API_KEY=$(aws ssm get-parameter --name /insurance-agent/langsmith-api-key --with-decryption --query Parameter.Value --output text)",
-              "test -n \"$LANGSMITH_API_KEY\"",
-              "sudo docker stop insurance-bedrock-agent || true",
-              "sudo docker rm insurance-bedrock-agent || true",
-              "sudo -E docker run -d --name insurance-bedrock-agent -p 8501:8501 --restart unless-stopped -v insurance-chroma-data:/app/chroma_db -e LANGSMITH_API_KEY -e LANGSMITH_TRACING=true -e LANGSMITH_PROJECT=insurance-bedrock-agent ghcr.io/hariharan356/insurance-bedrock-agent:latest",
-              "sleep 10",
-              "curl -f http://localhost:8501/_stcore/health"
+              "set -e; LANGSMITH_API_KEY=$(aws ssm get-parameter --name /insurance-agent/langsmith-api-key --with-decryption --query Parameter.Value --output text); test -n \"$LANGSMITH_API_KEY\"; sudo docker pull ghcr.io/hariharan356/insurance-bedrock-agent:latest; sudo docker stop insurance-bedrock-agent || true; sudo docker rm insurance-bedrock-agent || true; sudo docker run -d --name insurance-bedrock-agent -p 8501:8501 --restart unless-stopped -v insurance-chroma-data:/app/chroma_db -e \"LANGSMITH_API_KEY=$LANGSMITH_API_KEY\" -e LANGSMITH_TRACING=true -e LANGSMITH_PROJECT=insurance-bedrock-agent ghcr.io/hariharan356/insurance-bedrock-agent:latest; sleep 10; curl -f http://localhost:8501/_stcore/health"
             ]' \
             --query "Command.CommandId" \
             --output text)
