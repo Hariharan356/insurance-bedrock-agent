@@ -36,7 +36,7 @@ jobs:
         run: |
           python -m pytest tests/ -v
 
-  # 2. BUILD AND PUSH DOCKER IMAGE
+  # 2. BUILD DOCKER IMAGE
   build:
     needs: test
     runs-on: ubuntu-latest
@@ -45,9 +45,49 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Build Docker Image
+        run: |
+          docker build -t insurance-agent-test:latest .
 
+      # 3. DOCKER CONTAINER TEST
+      - name: Run Docker Container Test
+        run: |
+          set -e
+
+          docker run -d \
+            --name insurance-agent-container-test \
+            -p 8501:8501 \
+            -e AWS_ACCESS_KEY_ID=test \
+            -e AWS_SECRET_ACCESS_KEY=test \
+            -e AWS_DEFAULT_REGION=ap-southeast-2 \
+            insurance-agent-test:latest
+
+          echo "Waiting for Streamlit health endpoint..."
+
+          for i in {1..30}; do
+
+            if curl --fail --silent http://localhost:8501/_stcore/health; then
+              echo "Container test passed!"
+              docker rm -f insurance-agent-container-test
+              exit 0
+            fi
+
+            if [ "$(docker inspect -f '{{.State.Running}}' insurance-agent-container-test 2>/dev/null)" != "true" ]; then
+              echo "Container stopped unexpectedly. Logs:"
+              docker logs insurance-agent-container-test
+              docker rm -f insurance-agent-container-test || true
+              exit 1
+            fi
+
+            sleep 2
+          done
+
+          echo "Container health check timed out. Logs:"
+          docker logs insurance-agent-container-test
+          docker rm -f insurance-agent-container-test || true
+          exit 1
+
+      # 4. PUSH VERIFIED IMAGE TO GHCR
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
@@ -55,14 +95,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ghcr.io/hariharan356/insurance-bedrock-agent:latest
+      - name: Push Verified Docker Image
+        run: |
+          docker tag insurance-agent-test:latest ghcr.io/hariharan356/insurance-bedrock-agent:latest
+          docker push ghcr.io/hariharan356/insurance-bedrock-agent:latest
 
-  # 3. DEPLOY TO EC2
+  # 5. DEPLOY TO EC2
   deploy:
     needs: build
     runs-on: ubuntu-latest
